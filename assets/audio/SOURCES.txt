@@ -1,0 +1,9 @@
+音频来源（全部 CC0 1.0，可商用、免署名）
+- bgm-menu.mp3   : "Medieval: The Bard's Tale" — RandomMind, OpenGameArt (CC0)
+- bgm-battle.mp3 : "Medieval: Battle" — RandomMind, OpenGameArt (CC0)
+- click.ogg      : Kenney "Interface Sounds" — click_005.ogg (CC0)
+- confirm.ogg    : Kenney "Interface Sounds" — confirmation_002.ogg (CC0)
+- place.ogg      : Kenney "Interface Sounds" — drop_003.ogg (CC0)
+- win.ogg        : 噜噜原创合成 — 教堂钟声凯旋（D 多利亚调式），无第三方素材
+- fuse.ogg       : Kenney "Music Jingles" — jingles_STEEL05.ogg (CC0)
+- lose.ogg       : 噜噜原创合成 — 木笛挽歌（D 多利亚调式），无第三方素材

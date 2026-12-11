@@ -1,0 +1,77 @@
+/* 波次横条 · Slotbound 式表示效果（中央大字当前波 + 两侧小字 + 两端簇状端帽 + 首领波骷髅头）
+   美术按本游戏两张场景图配色：forest=远古林地（苔藓石簇），night=焦土夜（月光晶簇） */
+@font-face {
+  font-family: "FusionDigits";
+  src: url("assets/fusion-digits.ttf") format("truetype");
+}
+#waveStrip {
+  position: absolute;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  height: 46px;
+  pointer-events: none;
+  user-select: none;
+  font-family: "FusionDigits", monospace;
+}
+#waveStrip .ws-cap {
+  width: 76px; height: 60px;
+  flex: 0 0 auto;
+  background-repeat: no-repeat;
+  background-position: center;
+  z-index: 2;
+}
+#waveStrip .ws-cap.left  { margin-right: -16px; }
+#waveStrip .ws-cap.right { margin-left: -16px; transform: scaleX(-1); }
+#waveStrip[data-theme="forest"] .ws-cap { background-image: url("assets/cap-forest.png"); }
+#waveStrip[data-theme="night"]  .ws-cap { background-image: url("assets/cap-night.png"); }
+
+#waveStrip .ws-bar {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 26px;
+  background-repeat: repeat-x;
+  background-size: auto 46px;
+  box-shadow: 0 3px 0 rgba(0,0,0,.35);
+}
+#waveStrip[data-theme="forest"] .ws-bar { background-image: url("assets/bar-forest.png"); }
+#waveStrip[data-theme="night"]  .ws-bar { background-image: url("assets/bar-night.png"); }
+
+#waveStrip .ws-track {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+#waveStrip.sliding .ws-track { animation: ws-slide .45s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes ws-slide {
+  from { transform: translateX(44px); opacity: .2; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+#waveStrip .ws-slot {
+  font-size: 21px;
+  line-height: 1;
+  min-width: 24px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#waveStrip[data-theme="forest"] .ws-slot { color: #9aa583; }
+#waveStrip[data-theme="night"]  .ws-slot { color: #8a93a8; }
+#waveStrip .ws-slot.past { opacity: .55; }
+#waveStrip .ws-slot.cur {
+  font-size: 44px;
+  color: #fff;
+  text-shadow: 0 3px 0 rgba(0,0,0,.45);
+  min-width: 40px;
+}
+#waveStrip.sliding .ws-slot.cur { animation: ws-pop .45s cubic-bezier(.2,.9,.3,1.4); }
+@keyframes ws-pop {
+  0% { transform: scale(.4); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+#waveStrip .ws-slot img { display: block; }
+#waveStrip .ws-slot .boss-sm { width: 26px; height: 26px; opacity: .85; }
+#waveStrip .ws-slot.cur .boss-big { width: 52px; height: 52px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.45)); }

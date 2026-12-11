@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- WGD-PHONE-CTRL-v1 -->
+<title>手机操控</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+  body {
+    background: #241736; color: #f3e2b3;
+    font-family: STKaiti, KaiTi, "PingFang SC", sans-serif;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  #app { display: flex; flex-direction: column; height: 100dvh; padding: 8px; gap: 8px; }
+  #topbar { display: flex; align-items: center; gap: 10px; height: 32px; flex: none; }
+  #title { font-size: 17px; font-weight: bold; white-space: nowrap; }
+  #connDot { width: 11px; height: 11px; border-radius: 50%; background: #8a7a5a; flex: none; }
+  #connDot.on { background: #4ade80; }
+  #connDot.err { background: #f87171; }
+  #connTxt { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #statTxt { margin-left: auto; font-size: 14px; color: #e8d5a0; white-space: nowrap; }
+  #main { flex: 1; display: flex; gap: 8px; min-height: 0; }
+  #boardWrap {
+    flex: 1.55; position: relative; border: 1.5px solid #c9a24a; border-radius: 10px;
+    background: #2b1d3f; overflow: hidden;
+  }
+  #board { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #boardHint { position: absolute; left: 8px; bottom: 5px; font-size: 12px; color: rgba(243,226,179,.75); pointer-events: none; }
+  #side { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .sect { font-size: 13px; letter-spacing: 3px; color: #cbb27a; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .cmdBtn {
+    position: relative; border: 1.5px solid #c9a24a; border-radius: 9px; cursor: pointer;
+    background: linear-gradient(180deg, #f2dfae, #e3c98d); color: #2a1a05; font-family: inherit;
+    font-size: 16px; font-weight: bold; padding: 7px 0;
+  }
+  .cmdBtn:active { background: #e3c98d; }
+  .cmdBtn.sel { background: linear-gradient(180deg, #ffe9a8, #f0c94e); border-color: #ffd76a; }
+  .cmdBtn.cd { background: #3a2c52; color: #9a8a6a; border-color: #5a4a72; }
+  .cmdBtn .cdSec { position: absolute; right: 6px; top: 3px; font-size: 12px; color: #ffb84e; }
+  .cmdBtn:disabled { opacity: .45; }
+  #rowBtns { display: flex; gap: 6px; }
+  #rowBtns .cmdBtn { flex: 1; }
+  #startBtn { background: linear-gradient(180deg, #ffb84e, #e08a1e); border-color: #ffd76a; color: #fff6e0; }
+  #cards { flex: none; display: flex; gap: 6px; height: 50px; }
+  .card {
+    flex: 1; border: 1.5px solid #c9a24a; border-radius: 9px; cursor: pointer; position: relative;
+    background: linear-gradient(180deg, #f7ecd2, #ecd9ac); color: #2a1a05; font-family: inherit; text-align: center; padding: 6px 0 3px;
+  }
+  .card .nm { font-size: 15px; font-weight: bold; line-height: 1.15; }
+  .card .ct { font-size: 13px; color: #6a4a1a; line-height: 1.25; }
+  .card.sel { background: linear-gradient(180deg, #fff3cf, #f5d98a); border-color: #ffd76a; }
+  .card.grey { background: #3a2c52; color: #9a8a6a; border-color: #5a4a72; }
+  .card.grey .ct { color: #9a8a6a; }
+  #aimLayer {
+    position: fixed; inset: 0; z-index: 40; display: none;
+    background: rgba(24,16,38,.94);
+    flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  }
+  #aimTitle { font-size: 24px; font-weight: bold; letter-spacing: 4px; color: #ffb84e; }
+  #aimInfo { font-size: 15px; color: #ffe9b0; text-align: center; line-height: 1.6; }
+  #aimDotWrap { width: 220px; height: 120px; border: 1.5px solid #c9a24a; border-radius: 10px; position: relative; background: #2b1d3f; }
+  #aimDot { position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #ff8a3a; transform: translate(-50%,-50%); left: 50%; top: 50%; }
+  #aimBtns { display: flex; gap: 12px; }
+  .bigBtn {
+    border: none; border-radius: 10px; cursor: pointer; font-family: inherit;
+    font-size: 19px; font-weight: bold; padding: 14px 30px;
+    background: linear-gradient(180deg, #ffb84e, #e08a1e); color: #fff6e0;
+  }
+  .bigBtn.ghost { background: #3a2c52; color: #f3e2b3; border: 1.5px solid #c9a24a; }
+  .veil {
+    position: fixed; inset: 0; z-index: 60; display: none;
+    background: rgba(24,16,38,.96); flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px; text-align: center; padding: 24px;
+  }
+  .veil .big { font-size: 23px; font-weight: bold; line-height: 1.5; }
+  .veil .sub { font-size: 15px; color: #e8d5a0; line-height: 1.7; max-width: 520px; }
+  #roomInput {
+    font-size: 26px; letter-spacing: 6px; text-align: center; text-transform: uppercase;
+    background: #f7ecd2; color: #2a1a05; border: 2px solid #c9a24a; border-radius: 10px;
+    padding: 10px 14px; width: 240px; font-family: inherit; outline: none;
+  }
+  #toast {
+    position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 50;
+    background: #2b1d3f; border: 1.5px solid #c9a24a; color: #ffe9b0;
+    border-radius: 10px; padding: 8px 18px; font-size: 15px; display: none; pointer-events: none;
+    max-width: 92vw; text-align: center;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div id="title">手机操控</div>
+    <div id="connDot"></div><div id="connTxt">未连接</div>
+    <div id="statTxt"></div>
+  </div>
+  <div id="main">
+    <div id="boardWrap">
+      <canvas id="board"></canvas>
+      <div id="boardHint">布阵沙盒 · 点放 / 拖画成排 / 画圈融合 / 点兵再点兵融合</div>
+    </div>
+    <div id="side">
+      <div class="sect">列 阵</div>
+      <div class="grid" id="formGrid"></div>
+      <div class="sect">兵 法</div>
+      <div class="grid" id="tacGrid"></div>
+      <div id="rowBtns">
+        <button class="cmdBtn" id="defBtn">🛡 防御形态</button>
+        <button class="cmdBtn" id="startBtn">战争开始</button>
+      </div>
+    </div>
+  </div>
+  <div id="cards"></div>
+</div>
+
+<div id="aimLayer">
+  <div id="aimTitle">🔥 火攻瞄准</div>
+  <div id="aimDotWrap"><div id="aimDot"></div></div>
+  <div id="aimInfo">倾斜手机移动落点（看电脑画面上的橙框）<br>落点以电脑画面为准</div>
+  <div id="aimBtns">
+    <button class="bigBtn ghost" id="aimCalBtn">校准中立</button>
+    <button class="bigBtn" id="aimFireBtn">释放火球</button>
+    <button class="bigBtn ghost" id="aimCancelBtn">取消</button>
+  </div>
+</div>
+
+<div class="veil" id="rotateVeil">
+  <div class="big">📱 请把手机横过来</div>
+  <div class="sub">手机操控是横屏界面。转回横屏自动恢复，竖屏期间不发指令。</div>
+</div>
+<div class="veil" id="wechatVeil">
+  <div class="big">请用系统浏览器打开</div>
+  <div class="sub">微信内置浏览器会阉割倾斜/摇晃传感器和震动，手机操控用不了。<br>点右上角「···」→「在浏览器打开」，或复制链接到系统浏览器。</div>
+</div>
+<div class="veil" id="roomVeil">
+  <div class="big">输入房间码</div>
+  <div class="sub">在电脑游戏里点「📱 手机操控」，把面板上的 8 位房间码填进来。</div>
+  <input id="roomInput" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="房间码">
+  <button class="bigBtn" id="roomGoBtn">连接</button>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ===== 手机操控共享层（游戏端与手机操控页共用同一份代码，构建时内嵌两边）=====
+   通道：WebRTC 数据通道；信令双通道并行竞速，先通者胜、另一条拆除：
+   ① PeerJS 云信令（wss://0.peerjs.com，手工实现其 JSON 信令协议，不引整库）
+   ② 公共 MQTT broker 的 WebSocket（只传配对信令，不传游戏数据；多 broker 依次尝试）
+   规格 2026-12-11：国内网络下任一通道被挡，另一条兜底；两条都失败必须报清卡在哪一步。 */
+var PhoneLink = (function () {
+  'use strict';
+  var ICE_SERVERS = [
+    { urls: 'stun:stun.miwifi.com:3478' },
+    { urls: 'stun:stun.qq.com:3478' },
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'turn:eu-0.turn.peerjs.com:3478', username: 'peerjs', credential: 'peerjsp' },
+    { urls: 'turn:us-0.turn.peerjs.com:3478', username: 'peerjs', credential: 'peerjsp' }
+  ];
+  var DEFAULT_CFG = {
+    peerWs: 'wss://0.peerjs.com/peerjs?key=peerjs',
+    mqttBrokers: [
+      'wss://broker.emqx.io:8084/mqtt',
+      'wss://broker.hivemq.com:8884/mqtt',
+      'wss://test.mosquitto.org:8081/mqtt'
+    ]
+  };
+  function rand(n) {
+    var a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', s = '';
+    var buf = new Uint32Array(n);
+    (window.crypto || {}).getRandomValues ? crypto.getRandomValues(buf) : buf.forEach(function (_, i) { buf[i] = Math.random() * 4294967296; });
+    for (var i = 0; i < n; i++) s += a[buf[i] % a.length];
+    return s;
+  }
+
+  /* ---------- 极简 MQTT 客户端（QoS0，只够传信令） ---------- */
+  function mqttConnect(url, clientId, onMsg, onState) {
+    var ws, buf = new Uint8Array(0), closed = false, pingTimer = null, pid = 1;
+    var subs = [];
+    function encLen(n) { var o = []; do { var b = n % 128; n = Math.floor(n / 128); if (n > 0) b |= 0x80; o.push(b); } while (n > 0); return o; }
+    function encStr(s) { var e = new TextEncoder().encode(s); return [e.length >> 8, e.length & 255].concat(Array.from(e)); }
+    function packet(type, body) { return new Uint8Array([type].concat(encLen(body.length), body)); }
+    function send(bytes) { if (ws && ws.readyState === 1) ws.send(bytes); }
+    function handlePacket(type, body) {
+      var t = type & 0xf0;
+      if (t === 0x20) { // CONNACK
+        if (body[1] !== 0) { onState('error', 'MQTT 被拒（代码 ' + body[1] + '）'); return; }
+        onState('open');
+        subs.forEach(function (topic) { doSub(topic); });
+        pingTimer = setInterval(function () { send(new Uint8Array([0xc0, 0])); }, 20000);
+      } else if (t === 0x30) { // PUBLISH
+        var tl = (body[0] << 8) | body[1];
+        var topic = new TextDecoder().decode(body.slice(2, 2 + tl));
+        var payload = new TextDecoder().decode(body.slice(2 + tl));
+        onMsg(topic, payload);
+      }
+    }
+    function doSub(topic) {
+      var id = pid++;
+      send(packet(0x82, [id >> 8, id & 255].concat(encStr(topic), [0])));
+    }
+    try { ws = new WebSocket(url, 'mqtt'); } catch (e) { onState('error', 'MQTT 地址无效'); return null; }
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = function () {
+      var body = encStr('MQTT').concat([4, 0x02, 0, 30], encStr(clientId));
+      send(packet(0x10, body));
+    };
+    ws.onmessage = function (ev) {
+      var chunk = new Uint8Array(ev.data);
+      var merged = new Uint8Array(buf.length + chunk.length);
+      merged.set(buf); merged.set(chunk, buf.length); buf = merged;
+      while (buf.length >= 2) {
+        var len = 0, mul = 1, i = 1, ok = false;
+        while (i < buf.length && i <= 4) { var b = buf[i++]; len += (b & 127) * mul; mul *= 128; if (!(b & 0x80)) { ok = true; break; } }
+        if (!ok || buf.length < i + len) break;
+        handlePacket(buf[0], buf.slice(i, i + len));
+        buf = buf.slice(i + len);
+      }
+    };
+    ws.onerror = function () { if (!closed) onState('error', 'MQTT 连接失败'); };
+    ws.onclose = function () { if (pingTimer) clearInterval(pingTimer); if (!closed) onState('closed'); };
+    return {
+      subscribe: function (topic) { subs.push(topic); if (ws.readyState === 1) doSub(topic); },
+      publish: function (topic, payload) {
+        var body = encStr(topic).concat(Array.from(new TextEncoder().encode(payload)));
+        send(packet(0x30, body));
+      },
+      close: function () { closed = true; if (pingTimer) clearInterval(pingTimer); try { send(new Uint8Array([0xe0, 0])); ws.close(); } catch (e) {} }
+    };
+  }
+
+  /* ---------- 一条信令通道上的 RTC 会话 ---------- */
+  // role: 'host'（游戏，等 offer）| 'guest'（手机，发 offer）
+  // sigSend(msgObj) / 由外部把收到的信令喂给 handleSig
+  function rtcSession(role, rawSigSend, events) {
+    var pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    var dc = null, dead = false, opened = false;
+    var sigReady = false, sigQueue = [];
+    function sigSend(m) { if (sigReady) rawSigSend(m); else sigQueue.push(m); }
+    function wireDc(ch) {
+      dc = ch;
+      ch.onopen = function () { opened = true; if (resendTimer) clearInterval(resendTimer); if (typeof openTimer !== 'undefined') clearTimeout(openTimer); events.onOpen(api); };
+      ch.onmessage = function (ev) { try { events.onMsg(JSON.parse(ev.data)); } catch (e) {} };
+      ch.onclose = function () { if (!dead) events.onClose('数据通道关闭'); };
+      ch.onerror = function () { if (!dead && !opened) events.onFail('数据通道错误'); };
+    }
+    pc.onicecandidate = function (e) {
+      if (e.candidate && e.candidate.candidate) sigSend({ kind: 'ice', data: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate });
+    };
+    var openTimer = setTimeout(function () { if (!opened && !dead) events.onFail('穿透超时（12 秒未通）'); }, 12000);
+    pc.oniceconnectionstatechange = function () {
+      var s = pc.iceConnectionState;
+      if ((s === 'failed') && !dead) events.onFail('网络穿透失败（ICE failed）');
+      if (s === 'disconnected' && opened && !dead) events.onClose('网络断开（ICE disconnected）');
+    };
+    var resendTimer = null;
+    if (role === 'guest') {
+      wireDc(pc.createDataChannel('wgd', { ordered: true }));
+      pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () {
+        var offerMsg = { kind: 'offer', data: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } };
+        sigSend(offerMsg);
+        // MQTT QoS0 可能丢包、对方可能还没订阅：未通前每 3 秒重发 offer（host 收到重复 offer 会重发 answer）
+        resendTimer = setInterval(function () { if (!opened && !dead) sigSend(offerMsg); }, 3000);
+      }).catch(function (e) { events.onFail('创建连接失败：' + e.message); });
+    } else {
+      pc.ondatachannel = function (e) { wireDc(e.channel); };
+    }
+    var api = {
+      send: function (obj) { if (dc && dc.readyState === 'open') { dc.send(JSON.stringify(obj)); return true; } return false; },
+      isOpen: function () { return !!(dc && dc.readyState === 'open'); },
+      close: function () { dead = true; if (resendTimer) clearInterval(resendTimer); try { dc && dc.close(); } catch (e) {} try { pc.close(); } catch (e) {} },
+      handleSig: function (m) {
+        if (dead || !m) return;
+        if (m.kind === '_ready') {
+          sigReady = true;
+          var q = sigQueue; sigQueue = [];
+          q.forEach(function (x) { rawSigSend(x); });
+          return;
+        }
+        if (m.kind === 'offer' && role === 'host') {
+          if (pc.remoteDescription && pc.localDescription) { // 重复 offer：重发 answer（防 QoS0 丢包）
+            sigSend({ kind: 'answer', data: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+            return;
+          }
+          pc.setRemoteDescription(m.data).then(function () { return pc.createAnswer(); })
+            .then(function (a) { return pc.setLocalDescription(a); })
+            .then(function () { sigSend({ kind: 'answer', data: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } }); })
+            .catch(function (e) { events.onFail('应答失败：' + e.message); });
+        } else if (m.kind === 'answer' && role === 'guest') {
+          if (pc.remoteDescription || pc.signalingState === 'stable') return; // 重复 answer 忽略（offer 重发引出的）
+          pc.setRemoteDescription(m.data).catch(function (e) { events.onFail('接受应答失败：' + e.message); });
+        } else if (m.kind === 'ice') {
+          pc.addIceCandidate(m.data).catch(function () {});
+        }
+      }
+    };
+    return api;
+  }
+
+  /* ---------- 双通道竞速连接器 ---------- */
+  // opts: {room, role, cfg, onStatus(text, stage), onOpen(session, via), onMsg, onClose(why), onFail(why)}
+  // 返回 {close(), send(obj), isOpen(), via()}
+  function connect(opts) {
+    var cfg = Object.assign({}, DEFAULT_CFG, opts.cfg || {});
+    var room = opts.room, role = opts.role;
+    var me = role === 'host' ? 'g' : 'p', peer = role === 'host' ? 'p' : 'g';
+    var winner = null, winnerVia = null, closed = false;
+    var connectStartAt = Date.now();
+    var attempts = []; // {name, session, cleanup, state}
+    var failReasons = [];
+    function status(t, s) { if (opts.onStatus) opts.onStatus(t, s); }
+    function declareWinner(att) {
+      if (winner || closed) { att.session.close(); return; }
+      winner = att.session; winnerVia = att.name;
+      attempts.forEach(function (a) { if (a !== att) { a.state = 'dead'; try { a.session.close(); } catch (e) {} try { a.cleanup(); } catch (e) {} } });
+      status('已连接（' + att.name + '）', 'open');
+      opts.onOpen(winner, att.name);
+    }
+    function attemptFailed(att, why) {
+      if (att.state === 'dead' || winner || closed) return;
+      att.state = 'dead';
+      failReasons.push(att.name + '：' + why);
+      try { att.session.close(); } catch (e) {}
+      try { att.cleanup(); } catch (e) {}
+      var alive = attempts.filter(function (a) { return a.state !== 'dead'; });
+      if (!alive.length && !winner) {
+        status('连接失败', 'fail');
+        opts.onFail('两条信令通道都失败——' + failReasons.join('；'));
+      } else {
+        status('一条通道失败（' + att.name + '），另一条继续…', 'connecting');
+      }
+    }
+    function makeAttempt(name, sigSendFactory) {
+      var att = { name: name, state: 'connecting', cleanup: function () {}, session: null };
+      var sigSend = sigSendFactory(att);
+      att.session = rtcSession(role, sigSend, {
+        onOpen: function () { declareWinner(att); },
+        onMsg: function (m) { if (winner === att.session) opts.onMsg(m); },
+        onClose: function (why) { if (winner === att.session) { winner = null; opts.onClose(why); } },
+        onFail: function (why) { attemptFailed(att, why); }
+      });
+      attempts.push(att);
+      return att;
+    }
+
+    /* 通道① PeerJS 云 */
+    (function () {
+      var myId = 'wgd' + room + me, dstId = 'wgd' + room + peer;
+      var ws = null, hb = null;
+      var att = makeAttempt('PeerJS云', function (a) {
+        return function (m) {
+          if (!ws || ws.readyState !== 1) return;
+          var type = m.kind === 'offer' ? 'OFFER' : m.kind === 'answer' ? 'ANSWER' : 'CANDIDATE';
+          var payload = m.kind === 'ice'
+            ? { candidate: m.data, type: 'data', connectionId: 'wgd1' }
+            : { sdp: m.data, type: 'data', connectionId: 'wgd1', label: 'wgd', reliable: true, serialization: 'json', metadata: null };
+          ws.send(JSON.stringify({ type: type, dst: dstId, payload: payload }));
+        };
+      });
+      att.cleanup = function () { if (hb) clearInterval(hb); try { ws && ws.close(); } catch (e) {} };
+      var url = cfg.peerWs + '&id=' + encodeURIComponent(myId) + '&token=' + rand(12);
+      try { ws = new WebSocket(url); } catch (e) { attemptFailed(att, '地址无效'); return; }
+      var openTimer = setTimeout(function () { attemptFailed(att, '信令服务器无响应（8 秒）'); }, 8000);
+      ws.onmessage = function (ev) {
+        var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (m.type === 'OPEN') {
+          clearTimeout(openTimer);
+          status('信令已通（PeerJS云），等待对方…', 'connecting');
+          hb = setInterval(function () { try { ws.send(JSON.stringify({ type: 'HEARTBEAT' })); } catch (e) {} }, 20000);
+          att.session.handleSig({ kind: '_ready' }); // 信令通了，冲刷缓冲的 offer/ICE
+        } else if (m.type === 'ID-TAKEN') {
+          clearTimeout(openTimer);
+          attemptFailed(att, role === 'host' ? '房间码已被占用（换个码）' : '手机端标识冲突');
+        } else if (m.type === 'OFFER' || m.type === 'ANSWER' || m.type === 'CANDIDATE') {
+          var kind = m.type === 'OFFER' ? 'offer' : m.type === 'ANSWER' ? 'answer' : 'ice';
+          att.session.handleSig({ kind: kind, data: kind === 'ice' ? m.payload.candidate : m.payload.sdp });
+        } else if (m.type === 'EXPIRE' || m.type === 'LEAVE') {
+          if (!winner) status('对方还没上线，继续等待…', 'connecting');
+        }
+      };
+      ws.onerror = function () { clearTimeout(openTimer); attemptFailed(att, '信令连接被拒/网络不通'); };
+      ws.onclose = function () { clearTimeout(openTimer); if (!winner && att.state !== 'dead') attemptFailed(att, '信令连接关闭'); };
+    })();
+
+    /* 通道② MQTT 公共 broker（依次尝试，信令只走 topic） */
+    (function () {
+      var topicMe = 'wgd1/' + room + '/' + me, topicPeer = 'wgd1/' + room + '/' + peer;
+      var brokerIdx = 0, mqtt = null;
+      var att = makeAttempt('MQTT中继', function (a) {
+        return function (m) { if (mqtt) mqtt.publish(topicPeer, JSON.stringify(m)); };
+      });
+      att.cleanup = function () { if (mqtt) mqtt.close(); };
+      function tryBroker() {
+        if (closed || winner || att.state === 'dead') return;
+        if (brokerIdx >= cfg.mqttBrokers.length) { attemptFailed(att, '公共 MQTT broker 全部连不上'); return; }
+        var url = cfg.mqttBrokers[brokerIdx++];
+        var settled = false;
+        var timer = setTimeout(function () {
+          if (!settled) { settled = true; if (mqtt) mqtt.close(); tryBroker(); }
+        }, 5000);
+        mqtt = mqttConnect(url, 'wgd' + room + me + rand(6), function (topic, payload) {
+          var m; try { m = JSON.parse(payload); } catch (e) { return; }
+          att.session.handleSig(m);
+        }, function (state, why) {
+          if (state === 'open') {
+            settled = true; clearTimeout(timer);
+            mqtt.subscribe(topicMe);
+            status('信令已通（MQTT中继），等待对方…', 'connecting');
+            att.session.handleSig({ kind: '_ready' });
+          } else if ((state === 'error' || state === 'closed') && !settled) {
+            settled = true; clearTimeout(timer); tryBroker();
+          } else if (state === 'closed' && !winner && att.state !== 'dead') {
+            attemptFailed(att, 'MQTT 连接断开');
+          }
+        });
+        if (!mqtt) { clearTimeout(timer); tryBroker(); }
+      }
+      tryBroker();
+    })();
+
+    /* 通道③ MQTT 直连数据通道：WebRTC 穿透失败时的中继兜底（规格第 3 条）。
+       给 RTC 4 秒优先期：RTC 先通走 RTC（低延迟）；超时或 RTC 全灭则 MQTT 直连接管。 */
+    (function () {
+      var topicMe = 'wgd1/' + room + '/d' + me, topicPeer = 'wgd1/' + room + '/d' + peer;
+      var brokerIdx = 0, mqtt = null, readyAt = 0, helloTimer = null;
+      var att = { name: 'MQTT直连', state: 'connecting', cleanup: function () { if (helloTimer) clearInterval(helloTimer); if (mqtt) mqtt.close(); }, session: null };
+      var sess = {
+        _open: false,
+        send: function (obj) { if (mqtt && sess._open) { mqtt.publish(topicPeer, JSON.stringify({ kind: 'data', data: obj })); return true; } return false; },
+        isOpen: function () { return sess._open; },
+        close: function () { sess._open = false; if (helloTimer) clearInterval(helloTimer); },
+        handleSig: function () {}
+      };
+      att.session = sess;
+      attempts.push(att);
+      function maybeDeclare() {
+        if (winner || closed || att.state === 'dead') return;
+        var rtcAlive = attempts.some(function (a) { return a !== att && a.state !== 'dead'; });
+        var graceOver = Date.now() - connectStartAt >= 4000;
+        if (!rtcAlive || graceOver) {
+          sess._open = true;
+          declareWinner(att);
+        } else {
+          setTimeout(maybeDeclare, 500);
+        }
+      }
+      function tryBroker() {
+        if (closed || winner || att.state === 'dead') return;
+        if (brokerIdx >= cfg.mqttBrokers.length) { attemptFailed(att, 'MQTT 直连 broker 全部连不上'); return; }
+        var url = cfg.mqttBrokers[brokerIdx++];
+        var settled = false;
+        var timer = setTimeout(function () { if (!settled) { settled = true; if (mqtt) mqtt.close(); tryBroker(); } }, 5000);
+        mqtt = mqttConnect(url, 'wgd' + room + 'd' + me + rand(6), function (topic, payload) {
+          var m; try { m = JSON.parse(payload); } catch (e) { return; }
+          if (m.kind === 'hello' && role === 'host') {
+            mqtt.publish(topicPeer, JSON.stringify({ kind: 'hello-ack' }));
+            if (!sess._open) { readyAt = Date.now(); maybeDeclare(); }
+          } else if (m.kind === 'hello-ack' && role === 'guest') {
+            if (helloTimer) clearInterval(helloTimer);
+            if (!sess._open) maybeDeclare();
+          } else if (m.kind === 'data') {
+            if (winner === sess) opts.onMsg(m.data);
+          }
+        }, function (state, why) {
+          if (state === 'open') {
+            settled = true; clearTimeout(timer);
+            mqtt.subscribe(topicMe);
+            if (role === 'guest') {
+              var sayHello = function () { mqtt.publish(topicPeer, JSON.stringify({ kind: 'hello' })); };
+              sayHello();
+              helloTimer = setInterval(sayHello, 1500);
+            }
+          } else if ((state === 'error' || state === 'closed') && !settled) {
+            settled = true; clearTimeout(timer); tryBroker();
+          } else if (state === 'closed' && winner === sess) {
+            sess._open = false; winner = null; opts.onClose('MQTT 直连断开');
+          }
+        });
+        if (!mqtt) { clearTimeout(timer); tryBroker(); }
+      }
+      tryBroker();
+    })();
+
+    status('正在建立信令（双通道并行）…', 'connecting');
+    return {
+      send: function (obj) { return winner ? winner.send(obj) : false; },
+      isOpen: function () { return !!(winner && winner.isOpen()); },
+      via: function () { return winnerVia; },
+      close: function () {
+        closed = true;
+        attempts.forEach(function (a) { a.state = 'dead'; try { a.session.close(); } catch (e) {} try { a.cleanup(); } catch (e) {} });
+        winner = null;
+      }
+    };
+  }
+
+  return { connect: connect, rand: rand, DEFAULT_CFG: DEFAULT_CFG };
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  var isWeChat = /MicroMessenger/i.test(navigator.userAgent);
+  if (isWeChat) { $('wechatVeil').style.display = 'flex'; return; } // 规格 2：微信内不进配对流程
+
+  var BASE_TYPES = ['spearman', 'mage', 'elven-archer', 'elven-shaman', 'horseman', 'thunderer'];
+  var TYPE_NAMES = { spearman: '枪兵', mage: '法师', 'elven-archer': '精灵弓箭手', 'elven-shaman': '精灵萨满', horseman: '骑兵', thunderer: '雷霆射手' };
+  var FUSE_TABLE = {
+    'spearman+spearman': 'pikeman', 'pikeman+pikeman': 'halberdier',
+    'mage+mage': 'red-mage', 'red-mage+red-mage': 'arch-mage', 'arch-mage+arch-mage': 'great-mage',
+    'elven-archer+elven-archer': 'elven-marksman', 'elven-marksman+elven-marksman': 'elven-sharpshooter',
+    'spearman+mage': 'swordsman', 'mage+elven-archer': 'white-mage', 'red-mage+mage': 'silver-mage',
+    'elven-archer+spearman': 'elven-fighter', 'elven-fighter+elven-fighter': 'elven-hero',
+    'elven-shaman+elven-shaman': 'elven-druid', 'horseman+horseman': 'knight',
+    'thunderer+thunderer': 'thunderguard', 'thunderguard+thunderguard': 'dragonguard'
+  };
+  function fuseLookup(a, b) { var k = [a, b].sort().join('+'); return FUSE_TABLE[k] || FUSE_TABLE[a + '+' + b] || null; }
+  var SHORT = { spearman:'枪兵', pikeman:'长枪', halberdier:'戟兵', mage:'法师', 'red-mage':'红袍', 'arch-mage':'大法', 'great-mage':'魔导', 'white-mage':'白袍', 'silver-mage':'银袍', swordsman:'剑士', 'elven-archer':'精弓', 'elven-marksman':'神射', 'elven-sharpshooter':'狙击', 'elven-fighter':'精战', 'elven-hero':'精英', 'elven-shaman':'精萨', 'elven-druid':'德鲁', horseman:'骑兵', knight:'骑士', thunderer:'雷霆', thunderguard:'雷卫', dragonguard:'龙卫' };
+  var FORMS = [['arrow', '锋矢'], ['scale', '鱼鳞'], ['circle', '方圆'], ['goose', '雁行'], ['snake', '长蛇'], ['crane', '鹤翼']];
+  var TACS = [['huogong', '火攻', 'fireball'], ['jijiu', '急救', 'heal'], ['qishe', '齐射', 'volley'],
+              ['chongfeng', '冲锋', 'charge'], ['gushou', '固守', 'hold'], ['youdi', '诱敌', 'bait']];
+
+  var sid = null;
+  try {
+    var m = /sid=([A-Za-z0-9]+)/.exec(location.hash || '');
+    sid = m ? m[1] : PhoneLink.rand(10);
+    if (!m) history.replaceState(null, '', location.pathname + location.search + '#sid=' + sid);
+  } catch (e) { sid = PhoneLink.rand(10); }
+
+  var link = null, room = (params.get('room') || '').toUpperCase(), seq = 0;
+  var connected = false, state = null, selType = 'spearman', baitMode = false, aimMode = false;
+  var portrait = false, lastPongAt = 0, reconnectTimer = null, helloTimer = null;
+
+  function toast(t, ms) {
+    var el = $('toast'); el.textContent = t; el.style.display = 'block';
+    clearTimeout(el._t); el._t = setTimeout(function () { el.style.display = 'none'; }, ms || 2200);
+  }
+  function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function setConn(txt, cls) {
+    $('connTxt').textContent = txt;
+    $('connDot').className = cls || '';
+    $('connDot').id = 'connDot';
+  }
+
+  /* ---------- 指令发送 ---------- */
+  function sendCmd(name, args) {
+    if (portrait) { toast('竖屏期间不发指令，先横过来'); return false; } // 规格 7
+    if (!link || !connected) { toast('还没连上电脑'); return false; }
+    seq++;
+    link.send({ t: 'cmd', sid: sid, seq: seq, name: name, args: args || {} });
+    return true;
+  }
+
+  /* ---------- 连接 ---------- */
+  function linkCfg() {
+    var cfg = {};
+    if (params.get('peer')) cfg.peerWs = params.get('peer');
+    if (params.get('mqtt')) cfg.mqttBrokers = params.get('mqtt').split(',');
+    return Object.keys(cfg).length ? cfg : undefined;
+  }
+  function connect() {
+    if (!room) { $('roomVeil').style.display = 'flex'; return; }
+    $('roomVeil').style.display = 'none';
+    if (link) { try { link.close(); } catch (e) {} }
+    connected = false;
+    setConn('连接中（房间 ' + room + '）…', '');
+    link = PhoneLink.connect({
+      room: room, role: 'guest', cfg: linkCfg(),
+      onStatus: function (t, s) { if (!connected) setConn(t, s === 'fail' ? 'err' : ''); },
+      onOpen: function (sess, via) {
+        setConn('已接入（' + via + '），握手中…', '');
+        var sayHello = function () { link.send({ t: 'hello', sid: sid, ver: 1 }); };
+        sayHello();
+        if (helloTimer) clearInterval(helloTimer);
+        helloTimer = setInterval(function () { if (!connected) sayHello(); }, 1500);
+      },
+      onMsg: onGameMsg,
+      onClose: function (why) {
+        connected = false;
+        setConn('断开（' + why + '），自动重连中…', 'err');
+        scheduleReconnect();
+      },
+      onFail: function (why) {
+        connected = false;
+        setConn('连接失败：' + why, 'err');
+        toast('连接失败，5 秒后自动重试（检查两边网络）', 4000);
+        scheduleReconnect();
+      }
+    });
+  }
+  function scheduleReconnect() {
+    if (reconnectTimer) return;
+    reconnectTimer = setTimeout(function () { reconnectTimer = null; connect(); }, 5000);
+  }
+  setInterval(function () { // 心跳
+    if (link && connected) link.send({ t: 'ping', sid: sid, at: Date.now() });
+  }, 2000);
+
+  function onGameMsg(m) {
+    if (!m) return;
+    if (m.t === 'welcome') {
+      if (m.sid && m.sid !== sid) return;
+      connected = true;
+      if (helloTimer) clearInterval(helloTimer);
+      setConn('✅ 已连接电脑', 'on');
+      vibrate(60);
+      if (m.state) applyState(m.state);
+      requestWakeLock();
+    } else if (m.t === 'reject') {
+      if (m.sid && m.sid !== sid) return;
+      connected = false;
+      setConn('被拒绝：' + m.why, 'err');
+      toast(m.why, 4000);
+      if (link) { try { link.close(); } catch (e) {} link = null; }
+    } else if (m.t === 'state') {
+      applyState(m.state);
+    } else if (m.t === 'ack') {
+      if (!m.ok && m.why && m.why !== 'dup') { toast(m.why); vibrate([30, 40, 30]); }
+      else if (m.ok && m.why && m.why !== 'dup' && m.why !== 'aim' && m.why !== 'baitPick') toast(m.why, 1400);
+    } else if (m.t === 'event') {
+      if (m.kind === 'boss') { vibrate([140, 70, 140]); toast('⚠ ' + m.text, 2600); }
+      else if (m.kind === 'castOk') vibrate(55);
+      else if (m.kind === 'over') vibrate([90, 60, 90, 60, 180]);
+    } else if (m.t === 'aimBegin') {
+      enterAim();
+    } else if (m.t === 'baitBegin') {
+      baitMode = true;
+      toast('诱敌：点画板上一名基础兵当诱饵', 3000);
+      drawBoard();
+    } else if (m.t === 'aimEcho') {
+      aimEchoCell = { c: m.c, r: m.r };
+      updateAimInfo();
+    } else if (m.t === 'pong') {
+      lastPongAt = Date.now();
+    }
+  }
+
+  /* ---------- 状态渲染 ---------- */
+  var formBtns = {}, tacBtns = {}, cardEls = {};
+  FORMS.forEach(function (f) {
+    var b = document.createElement('button');
+    b.className = 'cmdBtn'; b.textContent = f[1];
+    b.addEventListener('click', function () { sendCmd('formation', { key: f[0] }); });
+    $('formGrid').appendChild(b); formBtns[f[0]] = b;
+  });
+  TACS.forEach(function (t) {
+    var b = document.createElement('button');
+    b.className = 'cmdBtn'; b.innerHTML = t[1] + '<span class="cdSec"></span>';
+    b.addEventListener('click', function () {
+      if (t[0] === 'huogong') sendCmd('aimStart', {});
+      else sendCmd('tactic', { key: t[0] });
+    });
+    $('tacGrid').appendChild(b); tacBtns[t[0]] = b;
+  });
+  BASE_TYPES.concat(['erase']).forEach(function (t) {
+    var b = document.createElement('button');
+    b.className = 'card';
+    b.innerHTML = '<div class="nm">' + (t === 'erase' ? '橡皮' : TYPE_NAMES[t]) + '</div><div class="ct"></div>';
+    b.addEventListener('click', function () { selType = t; refreshCards(); });
+    $('cards').appendChild(b); cardEls[t] = b;
+  });
+  $('defBtn').addEventListener('click', function () {
+    sendCmd('defmode', { on: !(state && state.defMode) });
+  });
+  $('startBtn').addEventListener('click', function () { sendCmd('startOrNext', {}); });
+  $('roomGoBtn').addEventListener('click', function () {
+    room = $('roomInput').value.trim().toUpperCase();
+    if (room) connect();
+  });
+
+  function refreshCards() {
+    BASE_TYPES.concat(['erase']).forEach(function (t) {
+      var el = cardEls[t];
+      el.classList.toggle('sel', selType === t);
+      if (t === 'erase') { el.querySelector('.ct').textContent = '擦掉一个兵'; return; }
+      var pool = state && state.pool ? (state.pool[t] || 0) : 0;
+      var cap = state && state.caps ? (state.caps[t] || 3) : 3;
+      var onField = state ? state.units.filter(function (u) { return u.type === t; }).length : 0;
+      el.querySelector('.ct').textContent = onField + '/' + cap + (state && state.battle ? ' · 备 ' + pool : '');
+      // 规格 14：名额/人口预判变灰（游戏端裁定为准）
+      var popFull = state && state.pop >= state.popCap;
+      el.classList.toggle('grey', !!state && (pool <= 0 || popFull));
+    });
+  }
+  function applyState(s) {
+    if (!s) return;
+    state = s;
+    $('statTxt').textContent = s.waveLabel + ' · 人口 ' + s.pop + '/' + s.popCap + ' · 敌人 ' + s.enemies
+      + (s.battle ? ' · 战斗中' : ' · 布阵中');
+    FORMS.forEach(function (f) {
+      var b = formBtns[f[0]];
+      b.classList.toggle('sel', s.formation === f[0]);
+      var cd = s.battle ? (s.cds.formSwap || 0) : 0;
+      b.classList.toggle('cd', cd > 0 && s.formation !== f[0]);
+    });
+    TACS.forEach(function (t) {
+      var b = tacBtns[t[0]];
+      var cd = s.cds[t[2]] || 0;
+      b.classList.toggle('cd', cd > 0 || !s.battle);
+      b.querySelector('.cdSec').textContent = cd > 0 ? cd + 's' : '';
+    });
+    $('defBtn').classList.toggle('sel', !!s.defMode);
+    $('defBtn').disabled = !!s.battle;
+    var sb = $('startBtn');
+    sb.textContent = s.startLabel || '战争开始';
+    sb.disabled = !s.canStart;
+    refreshCards();
+    drawBoard();
+    updateShakeListener();
+  }
+
+  /* ---------- 画板镜像 ---------- */
+  var board = $('board'), bctx = board.getContext('2d');
+  var BCOLS = 12, BROWS = 8;
+  var previewCell = null, dragPath = null, downInfo = null, selUnitId = null;
+  function boardGeom() {
+    var r = board.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+    var W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    if (board.width !== W || board.height !== H) { board.width = W; board.height = H; }
+    var cw = W / BCOLS, ch = H / BROWS;
+    return { W: W, H: H, cw: cw, ch: ch, rect: r };
+  }
+  function drawBoard() {
+    var g = boardGeom(), W = g.W, H = g.H, cw = g.cw, ch = g.ch;
+    bctx.clearRect(0, 0, W, H);
+    // 三带底色（后列蓝/中列暗/前列红棕，与电脑沙盒同口径）
+    bctx.fillStyle = 'rgba(52,72,120,.55)'; bctx.fillRect(0, 0, 3 * cw, H);
+    bctx.fillStyle = 'rgba(30,24,48,.55)'; bctx.fillRect(3 * cw, 0, 6 * cw, H);
+    bctx.fillStyle = 'rgba(120,62,44,.5)'; bctx.fillRect(9 * cw, 0, 3 * cw, H);
+    bctx.strokeStyle = 'rgba(201,162,74,.28)'; bctx.lineWidth = 1;
+    bctx.beginPath();
+    for (var i = 1; i < BCOLS; i++) { bctx.moveTo(i * cw + .5, 0); bctx.lineTo(i * cw + .5, H); }
+    for (var j = 1; j < BROWS; j++) { bctx.moveTo(0, j * ch + .5); bctx.lineTo(W, j * ch + .5); }
+    bctx.stroke();
+    bctx.fillStyle = 'rgba(243,226,179,.65)';
+    bctx.font = Math.max(11, ch * 0.34) + 'px STKaiti,KaiTi,serif';
+    bctx.textAlign = 'center';
+    bctx.fillText('后列', 1.5 * cw, ch * 0.42);
+    bctx.fillText('中列', 6 * cw, ch * 0.42);
+    bctx.fillText('前列', 10.5 * cw, ch * 0.42);
+    if (previewCell) {
+      bctx.strokeStyle = '#ffd76a'; bctx.lineWidth = 2.5;
+      bctx.strokeRect(previewCell.col * cw + 2, previewCell.row * ch + 2, cw - 4, ch - 4);
+      bctx.fillStyle = 'rgba(255,215,106,.18)';
+      bctx.fillRect(previewCell.col * cw + 2, previewCell.row * ch + 2, cw - 4, ch - 4);
+    }
+    if (dragPath && dragPath.length > 1) {
+      bctx.strokeStyle = 'rgba(255,215,106,.9)'; bctx.lineWidth = 3;
+      bctx.beginPath();
+      dragPath.forEach(function (p, idx) { if (idx === 0) bctx.moveTo(p.x, p.y); else bctx.lineTo(p.x, p.y); });
+      bctx.stroke();
+    }
+    if (!state) return;
+    state.units.forEach(function (u) {
+      var x = u.col * cw, y = u.row * ch;
+      var baitable = baitMode && u.base;
+      bctx.fillStyle = baitable ? 'rgba(255,154,58,.35)' : 'rgba(247,236,210,.92)';
+      bctx.strokeStyle = u.id === selUnitId ? '#ffd76a' : '#8a6a2a';
+      bctx.lineWidth = u.id === selUnitId ? 3 : 1.5;
+      var pad = Math.min(cw, ch) * 0.08;
+      roundRect(x + pad, y + pad, cw - pad * 2, ch - pad * 2, 6);
+      bctx.fill(); bctx.stroke();
+      bctx.fillStyle = '#2a1a05';
+      bctx.font = 'bold ' + Math.max(11, Math.min(cw, ch) * 0.34) + 'px STKaiti,KaiTi,serif';
+      bctx.fillText(SHORT[u.type] || u.name.slice(0, 2), x + cw / 2, y + ch * 0.52);
+      bctx.fillStyle = '#8a6a1a';
+      bctx.font = Math.max(9, Math.min(cw, ch) * 0.26) + 'px sans-serif';
+      bctx.fillText('★'.repeat(Math.min(u.level, 5)), x + cw / 2, y + ch * 0.8);
+      // 血条
+      var hpR = Math.max(0, u.hp / u.maxHp);
+      bctx.fillStyle = 'rgba(0,0,0,.45)'; bctx.fillRect(x + pad, y + ch - pad - 4, cw - pad * 2, 4);
+      bctx.fillStyle = hpR > 0.4 ? '#7be87b' : '#ff7a5c';
+      bctx.fillRect(x + pad, y + ch - pad - 4, (cw - pad * 2) * hpR, 4);
+    });
+  }
+  function roundRect(x, y, w, h, r) {
+    bctx.beginPath();
+    bctx.moveTo(x + r, y);
+    bctx.arcTo(x + w, y, x + w, y + h, r);
+    bctx.arcTo(x + w, y + h, x, y + h, r);
+    bctx.arcTo(x, y + h, x, y, r);
+    bctx.arcTo(x, y, x + w, y, r);
+    bctx.closePath();
+  }
+  function cellAt(ev) {
+    var g = boardGeom();
+    var x = (ev.clientX - g.rect.left) * (g.W / g.rect.width);
+    var y = (ev.clientY - g.rect.top) * (g.H / g.rect.height);
+    var col = Math.floor(x / g.cw), row = Math.floor(y / g.ch);
+    if (col < 0 || col >= BCOLS || row < 0 || row >= BROWS) return null;
+    return { col: col, row: row, x: x, y: y };
+  }
+  function unitAt(col, row) {
+    if (!state) return null;
+    return state.units.find(function (u) { return u.col === col && u.row === row; }) || null;
+  }
+  board.addEventListener('pointerdown', function (ev) {
+    ev.preventDefault();
+    try { board.setPointerCapture(ev.pointerId); } catch (e) {}
+    var c = cellAt(ev);
+    if (!c) return;
+    downInfo = { c: c, t: Date.now(), moved: false };
+    dragPath = [{ x: c.x, y: c.y }];
+    // 规格 13：落点预览偏移一格（手指上方），松手前可微调
+    previewCell = { col: c.col, row: Math.max(0, c.row - 1) };
+    drawBoard();
+  });
+  board.addEventListener('pointermove', function (ev) {
+    if (!downInfo) return;
+    var c = cellAt(ev);
+    if (!c) return;
+    dragPath.push({ x: c.x, y: c.y });
+    if (Math.abs(c.col - downInfo.c.col) + Math.abs(c.row - downInfo.c.row) > 0) downInfo.moved = true;
+    var pc = { col: c.col, row: Math.max(0, c.row - 1) };
+    if (!previewCell || pc.col !== previewCell.col || pc.row !== previewCell.row) {
+      previewCell = pc;
+      // 拖画成排：进入新空格即放（增量同步，游戏端逐个裁定）
+      if (downInfo.moved && selType !== 'erase' && !unitAt(pc.col, pc.row) && !baitMode) {
+        sendCmd('place', { type: selType, col: pc.col, row: pc.row });
+      }
+    }
+    drawBoard();
+  });
+  board.addEventListener('pointerup', function (ev) {
+    if (!downInfo) return;
+    var c = cellAt(ev) || downInfo.c;
+    var path = dragPath || [];
+    var wasDrag = downInfo.moved;
+    downInfo = null; dragPath = null;
+    var pc = previewCell; previewCell = null;
+    // 画圈融合：闭合轨迹圈住两个可融合的兵
+    if (path.length > 14 && isClosedLoop(path)) {
+      var inside = unitsInLoop(path);
+      var pair = firstFusablePair(inside);
+      if (pair) { sendCmd('fuse', { aId: pair[0].id, bId: pair[1].id }); drawBoard(); return; }
+      toast('圈里没有可融合的一对兵');
+      drawBoard(); return;
+    }
+    if (wasDrag) { drawBoard(); return; } // 拖画已增量放兵
+    // 点按
+    var u = unitAt(c.col, c.row);
+    if (baitMode) {
+      if (u && u.base) { sendCmd('baitPick', { unitId: u.id }); baitMode = false; }
+      else toast('诱敌只能点基础兵');
+      drawBoard(); return;
+    }
+    if (selType === 'erase') {
+      if (u) sendCmd('erase', { col: c.col, row: c.row });
+      drawBoard(); return;
+    }
+    if (u) {
+      if (selUnitId && selUnitId !== u.id) {
+        sendCmd('fuse', { aId: selUnitId, bId: u.id });
+        selUnitId = null;
+      } else {
+        selUnitId = u.id;
+        toast('已选中 ' + u.name + '，再点另一个兵融合', 1600);
+      }
+      drawBoard(); return;
+    }
+    selUnitId = null;
+    if (pc && !unitAt(pc.col, pc.row)) sendCmd('place', { type: selType, col: pc.col, row: pc.row });
+    drawBoard();
+  });
+  board.addEventListener('pointercancel', function () { downInfo = null; dragPath = null; previewCell = null; drawBoard(); });
+  function isClosedLoop(path) {
+    var a = path[0], b = path[path.length - 1];
+    var g = boardGeom();
+    var dist = Math.hypot(a.x - b.x, a.y - b.y);
+    var len = 0;
+    for (var i = 1; i < path.length; i++) len += Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
+    return dist < g.cw * 1.2 && len > g.cw * 4;
+  }
+  function unitsInLoop(path) {
+    if (!state) return [];
+    var g = boardGeom();
+    return state.units.filter(function (u) {
+      var x = (u.col + 0.5) * g.cw, y = (u.row + 0.5) * g.ch;
+      var inside = false;
+      for (var i = 0, j = path.length - 1; i < path.length; j = i++) {
+        var xi = path[i].x, yi = path[i].y, xj = path[j].x, yj = path[j].y;
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+      }
+      return inside;
+    });
+  }
+  function firstFusablePair(units) {
+    for (var i = 0; i < units.length; i++)
+      for (var j = i + 1; j < units.length; j++)
+        if (fuseLookup(units[i].type, units[j].type)) return [units[i], units[j]];
+    return null;
+  }
+
+  /* ---------- 体感①：倾斜瞄准 ---------- */
+  var aimEchoCell = null, neutral = null, filt = { x: 0, y: 0 }, lastAimCell = null, lastAimSentAt = 0;
+  function onOrient(ev) {
+    if (!aimMode || ev.gamma == null || ev.beta == null) return;
+    var ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    var x, y;
+    if (ang === 90) { x = ev.beta; y = -ev.gamma; }
+    else if (ang === 270 || ang === -90) { x = -ev.beta; y = ev.gamma; }
+    else { x = ev.gamma; y = ev.beta; }
+    if (!neutral) neutral = { x: x, y: y };
+    var dx = x - neutral.x, dy = y - neutral.y;
+    if (Math.abs(dx) < 1.5) dx = 0; // 死区
+    if (Math.abs(dy) < 1.5) dy = 0;
+    filt.x += (dx - filt.x) * 0.25; // 平滑滤波
+    filt.y += (dy - filt.y) * 0.25;
+    var c = Math.round((filt.x + 30) / 60 * 45);
+    var r = Math.round((filt.y + 18) / 36 * 7);
+    c = Math.max(0, Math.min(45, c)); r = Math.max(0, Math.min(7, r));
+    var dot = $('aimDot');
+    dot.style.left = (50 + filt.x / 30 * 46) + '%';
+    dot.style.top = (50 + filt.y / 18 * 42) + '%';
+    var now = Date.now();
+    if ((!lastAimCell || lastAimCell.c !== c || lastAimCell.r !== r) && now - lastAimSentAt > 50) {
+      lastAimCell = { c: c, r: r }; lastAimSentAt = now;
+      sendCmd('aimMove', { c: c, r: r });
+    }
+  }
+  function updateAimInfo() {
+    if (!aimMode) return;
+    $('aimInfo').innerHTML = '倾斜手机移动落点（看电脑画面上的橙框）'
+      + (aimEchoCell ? '<br>电脑画面落点：第 ' + (aimEchoCell.c + 1) + ' 列 · 第 ' + (aimEchoCell.r + 1) + ' 行' : '<br>落点以电脑画面为准');
+  }
+  function enterAim() {
+    aimMode = true; neutral = null; filt = { x: 0, y: 0 }; lastAimCell = null; aimEchoCell = null;
+    $('aimLayer').style.display = 'flex';
+    window.addEventListener('deviceorientation', onOrient); // 规格 16：只在瞄准时采样
+    updateAimInfo();
+    vibrate(40);
+  }
+  function exitAim() {
+    aimMode = false;
+    $('aimLayer').style.display = 'none';
+    window.removeEventListener('deviceorientation', onOrient);
+  }
+  $('aimCalBtn').addEventListener('click', function () { neutral = null; filt = { x: 0, y: 0 }; toast('已校准：当前握姿为中立', 1400); });
+  $('aimFireBtn').addEventListener('click', function () { sendCmd('aimConfirm', {}); exitAim(); });
+  $('aimCancelBtn').addEventListener('click', function () { sendCmd('aimCancel', {}); exitAim(); });
+
+  /* ---------- 体感②：摇一摇急救 ---------- */
+  var shakeOn = false, prevMag = 9.8, shakeHits = [], lastShakeAt = 0;
+  function onMotion(ev) {
+    if (!state || !state.battle || portrait || aimMode) return; // 规格 6：仅战斗中生效
+    var a = ev.accelerationIncludingGravity;
+    if (!a || a.x == null) return;
+    var mag = Math.hypot(a.x, a.y, a.z);
+    var jerk = Math.abs(mag - prevMag);
+    prevMag = mag;
+    var now = Date.now();
+    if (mag > 27 || jerk > 15) {
+      shakeHits = shakeHits.filter(function (t) { return now - t < 450; });
+      shakeHits.push(now);
+      if (shakeHits.length >= 2 && now - lastShakeAt > 3500) { // 高阈值+双击确认+冷却防误触
+        lastShakeAt = now; shakeHits = [];
+        if (sendCmd('tactic', { key: 'jijiu' })) toast('摇一摇急救！', 1400);
+      }
+    }
+  }
+  function updateShakeListener() {
+    var want = !!(state && state.battle);
+    if (want && !shakeOn) { window.addEventListener('devicemotion', onMotion); shakeOn = true; }
+    if (!want && shakeOn) { window.removeEventListener('devicemotion', onMotion); shakeOn = false; }
+  }
+
+  /* ---------- 横竖屏 / 唤醒锁 ---------- */
+  function checkOrientation() {
+    portrait = window.innerHeight > window.innerWidth;
+    $('rotateVeil').style.display = portrait ? 'flex' : 'none';
+    drawBoard();
+  }
+  window.addEventListener('resize', checkOrientation);
+  window.addEventListener('orientationchange', function () { setTimeout(checkOrientation, 120); });
+  var wakeLock = null;
+  function requestWakeLock() {
+    if (!navigator.wakeLock) return;
+    navigator.wakeLock.request('screen').then(function (wl) { wakeLock = wl; }).catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      requestWakeLock(); // 规格 15：回前台恢复唤醒锁；连接靠心跳+自动重连
+      if (room && !connected) connect();
+      drawBoard();
+    }
+  });
+
+  checkOrientation();
+  refreshCards();
+  drawBoard();
+  if (room) connect();
+  else $('roomVeil').style.display = 'flex';
+
+  window.__phoneCtrl = {
+    state: function () { return { connected: connected, room: room, seq: seq, aimMode: aimMode, baitMode: baitMode, portrait: portrait }; },
+    sendCmd: sendCmd,
+    sendRaw: function (m) { if (link) link.send(m); },
+    setSeq: function (n) { seq = n; },
+    sid: function () { return sid; },
+    connect: connect,
+    applyState: applyState,
+    enterAim: enterAim,
+    onOrient: onOrient,
+    onMotion: onMotion
+  };
+})();
+</script>
+</body>
+</html>
